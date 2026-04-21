@@ -339,24 +339,26 @@ export function scoreJobFitHeuristic(
   const matchedRequirements: RequirementMatch[] = (job.requirements || []).map(req => {
     const reqTokens = tokenize(req)
     let bestEntry: ProfileEntry | null = null
-    let bestStrength = 0
+    let bestRawOverlap = 0  // pure semantic score, 0-100, no recency
+    let bestWeighted = 0    // recency-adjusted score used to pick the best entry
 
     for (const entry of profile.entries) {
       const entryTokens = tokenize((entry.bullets || []).join(' ') + ' ' + (entry.skills || []).join(' '))
       const overlap = textOverlap(reqTokens, entryTokens)
       const weighted = overlap * entry.recencyWeight * 100
-      if (weighted > bestStrength) {
-        bestStrength = weighted
+      if (weighted > bestWeighted) {
+        bestWeighted = weighted
+        bestRawOverlap = overlap * 100
         bestEntry = entry
       }
     }
 
     return {
       requirement: req,
-      matched: bestStrength > 20,
+      matched: bestWeighted > 20,
       matchedEntryId: bestEntry?.id,
-      matchStrength: Math.round(Math.min(100, bestStrength)),
-      recencyAdjusted: Math.round(Math.min(100, bestStrength * (bestEntry?.recencyWeight ?? 0.5))),
+      matchStrength: Math.round(Math.min(100, bestRawOverlap)),
+      recencyAdjusted: Math.round(Math.min(100, bestWeighted)),
       detail: bestEntry
         ? `Matched via ${bestEntry.role} at ${bestEntry.company}`
         : 'No strong match found'

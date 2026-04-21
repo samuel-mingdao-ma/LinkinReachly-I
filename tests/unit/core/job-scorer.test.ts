@@ -178,6 +178,48 @@ describe('scoreJobFitHeuristic', () => {
     expect(result.overall).toBeGreaterThanOrEqual(0)
     expect(result.overall).toBeLessThanOrEqual(100)
   })
+
+  it('matchStrength reflects raw semantic overlap; recencyAdjusted applies recency weight once', () => {
+    // A single stale entry that perfectly matches the requirement keyword.
+    // With the bug, bestStrength was already overlap × recencyWeight × 100, so
+    // recencyAdjusted applied recencyWeight a second time (squaring the penalty).
+    // A recencyWeight of 0.2 became an effective multiplier of 0.04, making a
+    // perfect semantic match score only 4 instead of 20.
+    const staleProfile = makeProfile({
+      entries: [
+        {
+          id: 'e1',
+          type: 'experience',
+          role: 'Python Engineer',
+          company: 'OldCo',
+          location: 'Remote',
+          startDate: 'Jan 2015',
+          endDate: 'Jan 2017',
+          durationMonths: 24,
+          skills: ['python', 'django'],
+          metrics: [],
+          domain: ['software'],
+          experienceType: 'engineer',
+          bullets: ['built python django services'],
+          recencyWeight: 0.2
+        }
+      ]
+    })
+    const job = makeJob({ requirements: ['python'], title: 'Python Developer', description: 'python development' })
+    const result = scoreJobFitHeuristic(staleProfile, job)
+    const req = result.matchedRequirements[0]
+
+    // The requirement 'python' is present in both skills and bullets — perfect semantic match.
+    // matchStrength must reflect that semantic strength (high), not already be recency-penalized.
+    expect(req.matchStrength).toBeGreaterThanOrEqual(50)
+
+    // recencyAdjusted must be lower than matchStrength (penalty applied).
+    expect(req.recencyAdjusted).toBeLessThan(req.matchStrength)
+
+    // With double-weighting the bug produced recencyAdjusted ≈ matchStrength × 0.04.
+    // The fix produces recencyAdjusted ≈ matchStrength × 0.2, which is ≥ 10.
+    expect(req.recencyAdjusted).toBeGreaterThanOrEqual(10)
+  })
 })
 
 describe('rankJobsByFit', () => {

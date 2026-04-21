@@ -89,7 +89,7 @@ function resolveProfileValue(
     const currency = profile.salaryCurrency || 'USD'
     return profile.salaryMax != null && profile.salaryMax !== profile.salaryMin
       ? `${currency} ${profile.salaryMin.toLocaleString()} - ${profile.salaryMax.toLocaleString()}`
-      : `${profile.salaryMin.toLocaleString()}`
+      : `${currency} ${profile.salaryMin.toLocaleString()}`
   }
   const v = (profile as Record<string, unknown>)[key]
   if (v == null) return null

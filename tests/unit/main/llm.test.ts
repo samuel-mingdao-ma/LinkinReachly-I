@@ -499,6 +499,19 @@ describe('resolveProfileValueForKey', () => {
     expect(resolveProfileValueForKey('salaryExpectation', visionTestProfile)).toBeNull()
   })
 
+  it('includes currency prefix in salaryExpectation for both range and single-value', () => {
+    // Range case — already had currency, but verifying the prefix is present.
+    const withRange = { ...visionTestProfile, salaryMin: 120000, salaryMax: 150000, salaryCurrency: 'USD' }
+    expect(resolveProfileValueForKey('salaryExpectation', withRange)).toContain('USD')
+
+    // Single-value case — before the fix the currency prefix was omitted, returning
+    // "120,000" instead of "USD 120,000", inconsistent with the range branch.
+    const withSingle = { ...visionTestProfile, salaryMin: 120000, salaryMax: undefined, salaryCurrency: 'USD' }
+    const result = resolveProfileValueForKey('salaryExpectation', withSingle)
+    expect(result).not.toBeNull()
+    expect(result).toContain('USD')
+  })
+
   it('returns null for unknown keys', () => {
     expect(resolveProfileValueForKey('nonexistent', visionTestProfile)).toBeNull()
   })
